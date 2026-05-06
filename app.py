@@ -57,7 +57,7 @@ selected_room_types = st.sidebar.multiselect(
 )
 
 min_price = int(df["price"].min())
-max_price = int(df["price"].max())
+max_price = int(df["price"].quantile(0.99))
 default_max_price = int(df["price"].quantile(0.95))
 
 price_range = st.sidebar.slider(
@@ -161,14 +161,14 @@ with tab_map:
         color="room_type",
         hover_name="name",
         hover_data={
-            "neighbourhood": True,
-            "neighbourhood_group": True,
-            "price": ":$,.0f",
-            "room_type": True,
-            "availability_365": True,
-            "latitude": False,
-            "longitude": False
-        },
+    "neighbourhood": True,
+    "neighbourhood_group": True,
+    "price": ":$,.0f",
+    "room_type": True,
+    "availability_365": True,
+    "latitude": False,
+    "longitude": False
+},
         center={"lat": 40.7128, "lon": -74.0060},
         zoom=10,
         height=700,
@@ -225,14 +225,14 @@ with tab_neighborhood_price:
     st.subheader("Visualization 2: Which neighborhoods have the highest median prices?")
 
     neighbourhood_summary = (
-        filtered_df
-        .groupby("neighbourhood")
-        .agg(
-            median_price=("price", "median"),
-            listing_count=("id", "count")
-        )
-        .reset_index()
+    filtered_df
+    .groupby(["neighbourhood_group", "neighbourhood"])
+    .agg(
+        median_price=("price", "median"),
+        listing_count=("id", "count")
     )
+    .reset_index()
+)
 
     neighbourhood_summary = neighbourhood_summary[
         neighbourhood_summary["listing_count"] >= 20
@@ -460,6 +460,15 @@ with tab_data:
         This table shows the first 100 rows after applying the selected filters.
         It is included for transparency and allows users to inspect the underlying data.
         """
+    )
+
+    csv = filtered_df.to_csv(index=False).encode("utf-8")
+
+    st.download_button(
+        label="Download filtered data as CSV",
+        data=csv,
+        file_name="airbnb_cleaned.csv",
+        mime="text/csv"
     )
 
     st.dataframe(filtered_df.head(100), use_container_width=True)
